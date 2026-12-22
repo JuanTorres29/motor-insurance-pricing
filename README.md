@@ -10,7 +10,7 @@ A car insurance tariff built on 668,626 French policies. It gives a price for an
 
 The data is a classic: it appears in actuarial courses and in scikit-learn's own examples. It still has problems that move the price.
 
-| Problem | Size | Euros | What I did |
+| Problem | Size | Euros | What was done |
 |---|---:|---:|---|
 | A block at the start where every driver has a claim, and 97% of those claims have no amount | 9,387 policies | €648,739 | Set aside, drivers included |
 | Claims of drivers who are not in the file | 195 claims | €788,714 | Set aside |
@@ -22,7 +22,7 @@ The data is a classic: it appears in actuarial courses and in scikit-learn's own
 
 Multiply claims per year by the average claim without looking, and every driver pays 37% too much.
 
-The one I like most is the first. In the rest of the file, 1 policy in 27 has a claim. In the first 9,387, all of them do. A group chosen because it crashed can't set a price.
+The first is the most telling. In the rest of the file, 1 policy in 27 has a claim. In the first 9,387, all of them do. A group chosen because it crashed can't set a price.
 
 ## The best predictor is the one to leave out
 
@@ -43,6 +43,10 @@ Every policy was priced by a model that had not seen it, nor any policy identica
 
 One price for everyone would be €168, with a Gini of 0. Boosting wins by a little, and the difference is real (0.007 to 0.020). The tariff stays because an actuary, a regulator or a customer can read every number in it.
 
+## Checked in R
+
+`r/check.R` builds the whole tariff again in R. It shares no code with the Python program: it reads the two original tables, cleans them and fits the models with `glm`. Then it compares the 57 levels and their intervals, 228 figures in all. The largest difference is 0.0005, which is the rounding of the file.
+
 ## Run it
 
 ```bash
@@ -52,10 +56,18 @@ python pricing.py
 
 It downloads the two public tables, builds the tariff and the page in about two minutes, and stops with an error if policies, claims or euros don't add up to the original.
 
+```bash
+Rscript -e 'install.packages(c("nanoparquet", "sandwich"))'
+Rscript r/check.R
+```
+
+The check in R takes under a minute.
+
 | File | What it is |
 |---|---|
 | `pricing.py` | Clean, fit, test and write the results |
 | `tariff.csv` | Every factor with its 95% interval, ready to load elsewhere |
+| `r/check.R` | The same tariff in R, compared figure by figure |
 | `dashboard/template.html` | The page: plain HTML, CSS and JavaScript, no libraries |
 | `dashboard/index.html` | The result, with data and fonts inside |
 
