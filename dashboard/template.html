@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What should each driver pay?</title>
+<meta name="description" content="A car insurance tariff built on 668,626 French policies and tested on the ones it had not seen.">
+<style>
+/*FONTS*/
+:root {
+  color-scheme: light;
+  --page: #f6f7f8; --surface: #ffffff; --ink: #191919; --ink-2: #5f6368; --line: #e4e6e8; --axis: #c2c5c8;
+  --now: #257de0; --less: #858b91; --warn: #c2410c; --focus: #1757ac; --tip: #191919; --tip-ink: #ffffff; --tip-2: #c4c7ca;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0e0f10; --surface: #191919; --ink: #efefef; --ink-2: #a3a6a9; --line: #303234; --axis: #4a4d50;
+    --now: #338ced; --less: #8d9297; --warn: #f4824a; --focus: #84b9f3; --tip: #efefef; --tip-ink: #191919; --tip-2: #55595d;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 400 15px/1.5 "IBM Plex Sans", system-ui, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+main { max-width: 1200px; margin: 0 auto; padding: 40px 24px 56px; }
+h1, h2, p, table, fieldset, ul, dl, dd { margin: 0; padding: 0; }
+h1 { font-size: 28px; line-height: 1.2; font-weight: 600; letter-spacing: -0.01em; text-wrap: balance; }
+h2 { font-size: 18px; line-height: 1.35; font-weight: 600; text-wrap: balance; }
+.sub { color: var(--ink-2); }
+.top { margin-bottom: 24px; } .top .sub { margin-top: 6px; max-width: 74ch; }
+
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.panel { background: var(--surface); border-radius: 12px; padding: 24px; min-width: 0; box-shadow: 0 0 0 1px var(--line); }
+.wide { grid-column: 1 / -1; }
+.head { display: flex; align-items: start; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.head p { margin-top: 2px; font-size: 14px; }
+.swap { flex: none; font: inherit; font-size: 13px; font-weight: 500; color: var(--ink-2); background: none; border: 0; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--line); padding: 4px 10px; cursor: pointer; }
+.swap:hover { color: var(--ink); box-shadow: inset 0 0 0 1px var(--axis); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.note { margin-top: 16px; font-size: 14px; color: var(--ink-2); max-width: 68ch; }
+
+/* Quote */
+.quote { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 48px; }
+.hero-label { font-weight: 500; }
+.hero { font-size: 60px; line-height: 1.05; font-weight: 600; letter-spacing: -0.03em; margin: 4px 0 6px; font-variant-numeric: tabular-nums; }
+.after { font-size: 14px; color: var(--ink-2); }
+.stats { margin-top: 24px; }
+.stats > div { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: baseline; padding: 10px 0; border-top: 1px solid var(--line); }
+.stats dt { color: var(--ink-2); font-size: 14px; }
+.stats dd { text-align: right; font-weight: 600; font-size: 17px; font-variant-numeric: tabular-nums; }
+.rows { display: grid; }
+.row { display: grid; grid-template-columns: 104px minmax(0, 1fr) minmax(0, 200px) 52px; gap: 16px; align-items: center; min-height: 48px; border-top: 1px solid var(--line); }
+.row:first-child { border-top: 0; }
+.row label, .row .name { font-weight: 500; font-size: 14px; }
+.row .times { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.row .said { grid-column: 2 / 4; font-size: 14px; color: var(--ink-2); }
+.pick { display: flex; align-items: center; gap: 12px; }
+.pick output { min-width: 5.4em; font-size: 14px; font-variant-numeric: tabular-nums; }
+input[type=range] { flex: 1; min-width: 0; accent-color: var(--now); height: 24px; margin: 0; cursor: pointer; }
+select { font: inherit; font-size: 14px; color: var(--ink); background: var(--surface); border: 0; box-shadow: inset 0 0 0 1px var(--line); border-radius: 6px; padding: 6px 8px; width: 100%; max-width: 260px; cursor: pointer; }
+select:hover { box-shadow: inset 0 0 0 1px var(--axis); }
+.effect { position: relative; height: 16px; }
+.effect::before { content: ""; position: absolute; left: var(--one); top: -4px; bottom: -4px; width: 1px; background: var(--axis); }
+.effect i { position: absolute; top: 1px; height: 14px; transition: left .25s cubic-bezier(.2,.7,.2,1), width .25s cubic-bezier(.2,.7,.2,1); }
+.effect .more { background: var(--now); border-radius: 0 4px 4px 0; } .effect .less { background: var(--less); border-radius: 4px 0 0 4px; }
+
+/* Legend */
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; color: var(--ink-2); margin-bottom: 12px; list-style: none; }
+.legend i { display: inline-block; margin-right: 7px; vertical-align: middle; }
+.legend .sq { width: 10px; height: 10px; border-radius: 2px; } .legend .tk { width: 2px; height: 14px; border-radius: 1px; } .legend .dt { width: 9px; height: 9px; border-radius: 50%; }
+
+/* Bars and intervals */
+.bars { display: grid; gap: 2px; list-style: none; }
+.bars li { display: grid; grid-template-columns: minmax(0, 9.5em) minmax(0, 1fr); align-items: center; gap: 12px; padding: 5px 6px; margin: 0 -6px; border-radius: 6px; }
+.bars li:hover, .bars li:focus-visible { background: color-mix(in srgb, var(--now) 8%, transparent); }
+.bars .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.bars .track { position: relative; height: 20px; margin-right: 52px; }
+.bars .bar { position: absolute; left: 0; top: 3px; height: 14px; background: var(--now); border-radius: 0 4px 4px 0; }
+.bars .tick { position: absolute; top: 0; width: 2px; height: 20px; margin-left: -1px; background: var(--ink); box-shadow: 0 0 0 2px var(--surface); border-radius: 1px; }
+.bars .val { position: absolute; top: 0; line-height: 20px; padding-left: 10px; font-size: 13px; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bars .whisker { position: absolute; top: 9px; height: 2px; background: var(--now); opacity: .45; border-radius: 1px; }
+.bars .dot { position: absolute; top: 5px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--now); box-shadow: 0 0 0 2px var(--surface); }
+.bars .gridline { position: absolute; top: -4px; bottom: -4px; width: 1px; background: var(--line); } .bars .gridline.one { background: var(--axis); }
+.forest .track { margin-right: 60px; } .forest .val { left: 100%; }
+.scale { position: relative; height: 18px; margin: 0 60px 0 calc(9.5em + 12px); font-size: 13px; color: var(--ink-2); }
+.scale span { position: absolute; transform: translateX(-50%); }
+.chips { border: 0; display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 16px; }
+.chips legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.chips label { position: relative; cursor: pointer; }
+.chips input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.chips span { display: block; padding: 5px 11px; border-radius: 6px; font-size: 14px; font-weight: 500; color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line); }
+.chips label:hover span { color: var(--ink); }
+.chips input:checked + span { background: var(--ink); color: var(--surface); box-shadow: none; }
+.chips input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* Bonus chart */
+.plot { position: relative; }
+.plot svg { display: block; width: 100%; height: auto; overflow: visible; }
+.plot text { font: 400 13px "IBM Plex Sans", system-ui, sans-serif; fill: var(--ink-2); font-variant-numeric: tabular-nums; }
+.plot .strong { fill: var(--ink); font-weight: 600; paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { font-weight: 500; color: var(--ink-2); text-align: left; font-size: 13px; }
+th, td { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+th:last-child, td:last-child { padding-right: 0; }
+.scroll { overflow-x: auto; }
+.models tr:last-child td, .watched tr:last-child td { border-bottom: 0; }
+.watched { margin-top: 12px; } .watched caption { text-align: left; font-weight: 600; padding-bottom: 4px; } .models .mine td { font-weight: 600; }
+.quality td:first-child { font-weight: 500; }
+.quality .small { display: block; font-weight: 400; color: var(--ink-2); font-size: 13px; max-width: 62ch; }
+.quality tfoot td { font-weight: 600; border-bottom: 0; }
+.quality th:last-child, .quality td:last-child { padding-left: 24px; width: 30%; }
+.checks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 20px; font-size: 14px; color: var(--ink-2); }
+.checks b { display: block; color: var(--ink); font-weight: 600; }
+
+footer { margin-top: 24px; font-size: 13px; color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between; }
+footer a { color: inherit; }
+
+.tip { position: fixed; z-index: 5; pointer-events: none; background: var(--tip); color: var(--tip-ink); border-radius: 8px; padding: 9px 12px; font-size: 13px; line-height: 1.45; max-width: 280px; opacity: 0; transition: opacity .1s; }
+.tip.on { opacity: 1; }
+.tip .t { color: var(--tip-2); margin-bottom: 2px; }
+.tip .r { display: flex; align-items: center; gap: 8px; } .tip .r b { font-weight: 600; font-variant-numeric: tabular-nums; } .tip .r span { color: var(--tip-2); }
+
+@media (max-width: 960px) {
+  .quote { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .checks { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+}
+@media (max-width: 560px) {
+  main { padding: 24px 16px 40px; }
+  .panel { padding: 18px 16px; }
+  h1 { font-size: 24px; } .hero { font-size: 52px; }
+  .row { grid-template-columns: minmax(0, 1fr) 52px; gap: 4px 12px; padding: 10px 0; }
+  .row > :first-child { grid-column: 1; } .row .times { grid-column: 2; grid-row: 1; }
+  .row .pick, .row select, .row .effect, .row .said { grid-column: 1 / -1; max-width: none; }
+  .bars li { grid-template-columns: minmax(0, 7em) minmax(0, 1fr); } .scale { margin-left: calc(7em + 12px); }
+  .quality thead { display: none; }
+  .quality tr { display: grid; grid-template-columns: 1fr auto; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .quality td { border: 0; padding: 0; text-align: left; width: auto !important; } .quality td:nth-child(1), .quality td:nth-child(4) { grid-column: 1 / -1; }
+  .quality td:nth-child(4), .quality td:last-child { color: var(--ink-2); font-size: 13px; padding-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <h1>What should each driver pay?</h1>
+    <p class="sub" id="intro"></p>
+  </header>
+  <div class="grid">
+    <section class="panel wide quote" aria-label="Quote">
+      <div id="result" aria-live="polite"></div>
+      <div class="rows" id="rows"></div>
+    </section>
+    <section class="panel" id="tenths"></section>
+    <section class="panel" id="models"></section>
+    <section class="panel" id="bonus"></section>
+    <section class="panel" id="moves"></section>
+    <section class="panel wide" id="quality"></section>
+  </div>
+  <footer>
+    <span>Data: freMTPL2, from C. Dutang and A. Charpentier, <a href="https://github.com/dutangc/CASdatasets">CASdatasets</a>, on OpenML (<a href="https://www.openml.org/d/41214">policies</a>, <a href="https://www.openml.org/d/41215">claims</a>).</span>
+    <span>Python and one HTML file. Built by Juan Torres.</span>
+  </footer>
+</main>
+<div class="tip" id="tip" role="status"></div>
+
+<script>
+const D = /*DATA*/null;
+const $ = (id) => document.getElementById(id);
+const count = (n) => Math.round(n).toLocaleString("en-GB");
+const eur = (n) => `€${count(n)}`;
+const pct = (n, d = 0) => `${(n * 100).toFixed(d)}%`;
+const times = (n) => `×${n.toFixed(2)}`;
+const range = (value, lo, hi) => (Math.log(value) - Math.log(lo)) / (Math.log(hi) - Math.log(lo)) * 100;
+
+// Every label goes in as text, never as HTML.
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "style") node.style.cssText = v;
+    else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+    else if (v !== undefined && v !== null && v !== false) node.setAttribute(k, v === true ? "" : v);
+  }
+  node.append(...children.filter((c) => c !== null && c !== undefined));
+  return node;
+}
+function svg(tag, attrs, text) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+const tip = $("tip");
+function showTip(x, y, title, lines) {
+  tip.replaceChildren(el("div", { class: "t" }, title), ...lines.map(([value, label]) => el("div", { class: "r" }, el("b", {}, value), el("span", {}, label))));
+  tip.classList.add("on");
+  const box = tip.getBoundingClientRect();
+  tip.style.left = `${Math.max(8, Math.min(x + 14, innerWidth - box.width - 8))}px`;
+  tip.style.top = `${y - box.height - 12 < 8 ? y + 18 : y - box.height - 12}px`;
+}
+const hideTip = () => tip.classList.remove("on");
+function hover(node, title, lines) {
+  node.addEventListener("pointermove", (e) => showTip(e.clientX, e.clientY, title, lines));
+  node.addEventListener("pointerleave", hideTip);
+  node.addEventListener("focus", () => { const b = node.getBoundingClientRect(); showTip(b.left + 40, b.top, title, lines); });
+  node.addEventListener("blur", hideTip);
+  return node;
+}
+addEventListener("scroll", hideTip, { passive: true });
+
+const asTable = new Set();
+function panel(id, title, sub, chart, table) {
+  const host = $(id);
+  const draw = () => {
+    const on = asTable.has(id);
+    const button = table ? el("button", { class: "swap", type: "button", "aria-pressed": String(on), onclick: () => { on ? asTable.delete(id) : asTable.add(id); draw(); host.querySelector(".swap").focus(); } }, on ? "Chart" : "Table") : null;
+    host.replaceChildren(el("div", { class: "head" }, el("div", {}, el("h2", {}, title), sub ? el("p", { class: "sub" }, sub) : null), button));
+    on ? host.append(el("div", { class: "scroll" }, table())) : chart(host);
+  };
+  draw();
+}
+function grid(head, rows, props = {}) {
+  return el("table", props,
+    el("thead", {}, el("tr", {}, ...head.map((h, i) => el("th", { scope: "col", class: i ? "num" : "" }, h)))),
+    el("tbody", {}, ...rows.map((r) => el("tr", {}, ...r.map((c, i) => el("td", { class: i ? "num" : "" }, c))))));
+}
+
+/* The quote: start from the reference driver and multiply. */
+const factor = Object.fromEntries(D.factors.map((f) => [f.key, f]));
+const bandOf = { age: [19, 21, 24, 29, 39, 49, 59, 69, 999], car: [2, 5, 10, 15, 20, 999] };
+const driver = { age: 23, car: 8, area: "E", region: "Rhône-Alpes", power: "6", fuel: "Petrol", brand: "B1" };
+const level = (key) => key in bandOf ? factor[key].levels[bandOf[key].findIndex((b) => driver[key] <= b)] : factor[key].levels.find((l) => l.label === driver[key]);
+const LO = 0.4, HI = 6.5;
+
+function result() {
+  const x = D.factors.map((f) => level(f.key).x), price = x.reduce((a, b) => a * b, D.base);
+  const cost = ["age", "car"].reduce((a, k) => a * D.severity[k][D.severity_labels[k].indexOf(level(k).label)], 1);
+  const frequency = D.base_frequency * x.reduce((a, b) => a * b, 1) / cost;
+  const ratio = price / D.average;
+  const line = (name, value) => el("div", {}, el("dt", {}, name), el("dd", {}, value));
+  $("result").replaceChildren(
+    el("div", { class: "hero-label" }, "Price for this driver"), el("div", { class: "hero" }, eur(price)),
+    el("div", { class: "after" }, `a year. ${ratio >= 1.05 || ratio <= 0.95 ? `${ratio.toFixed(1)} times the average (${eur(D.average)}).` : `About the average (${eur(D.average)}).`}`),
+    el("dl", { class: "stats" },
+      line("One claim every", `${(1 / frequency).toFixed(1)} years`),
+      line("Average cost of a claim", eur(price / frequency)),
+      line("Set aside for large claims", eur(price * (1 - 1 / D.large)))));
+}
+function quote() {
+  const rows = [el("div", { class: "row" }, el("span", { class: "name" }, "Start"), el("span", { class: "said" }, "Aged 40 to 49, new petrol car of brand group B1, power class 6, area C, average region"), el("span", { class: "times" }, eur(D.base)))];
+  for (const f of D.factors) {
+    const bar = el("i"), value = el("span", { class: "times" }), id = `f-${f.key}`;
+    const paint = () => {
+      const x = level(f.key).x, one = range(1, LO, HI), at = Math.max(0, Math.min(100, range(x, LO, HI)));
+      bar.className = x >= 1 ? "more" : "less";
+      bar.style.cssText = `left:${Math.min(one, at)}%;width:${Math.abs(at - one)}%${Math.abs(at - one) < 4 ? ";border-radius:0" : ""}`;
+      value.textContent = times(x); result();
+    };
+    let control;
+    if (f.key in bandOf) {
+      const unit = (v) => f.key === "age" ? `${v} years` : v === 0 ? "New" : `${v} ${v === 1 ? "year" : "years"}`, out = el("output", { for: id }, unit(driver[f.key]));
+      const [min, max] = f.key === "age" ? [18, 85] : [0, 25];
+      control = el("div", { class: "pick" }, el("input", { type: "range", id, min, max, value: driver[f.key], oninput: (e) => { driver[f.key] = +e.target.value; out.textContent = unit(driver[f.key]); paint(); } }), out);
+    } else {
+      const list = f.key === "region" ? [...f.levels].sort((a, b) => a.label.localeCompare(b.label, "fr")) : f.levels;
+      control = el("select", { id, onchange: (e) => { driver[f.key] = e.target.value; paint(); } }, ...list.map((l) => el("option", { value: l.label, selected: l.label === driver[f.key] }, l.label)));
+    }
+    rows.push(el("div", { class: "row" }, el("label", { for: id }, f.name), control, el("div", { class: "effect", style: `--one:${range(1, LO, HI)}%`, "aria-hidden": "true" }, bar), value));
+    paint();
+  }
+  $("rows").replaceChildren(...rows, el("p", { class: "note" }, "The file gives power and brand as codes, so that is how they appear here."));
+}
+
+function tenths() {
+  const t = D.tenths, max = Math.max(...t.flatMap((x) => [x.price, x.actual]));
+  const names = t.map((_, i) => i === 0 ? "Cheapest tenth" : i === 9 ? "Dearest tenth" : i === 1 ? "2nd" : i === 2 ? "3rd" : `${i + 1}th`);
+  const worst = Math.max(...t.map((x) => Math.abs(x.actual / x.price - 1)));
+  panel("tenths", `The price stays within ${Math.ceil(worst * 100)}% of what happened`, "Each policy priced by a model that had not seen it, in ten groups of equal size. Euros a year.", (host) => host.append(
+    el("ul", { class: "legend" }, el("li", {}, el("i", { class: "sq", style: "background:var(--now)" }), "What claims cost"), el("li", {}, el("i", { class: "tk", style: "background:var(--ink)" }), "Price")),
+    el("ul", { class: "bars" }, ...t.map((x, i) => {
+      const a = x.actual / max * 100, p = x.price / max * 100;
+      return hover(el("li", { tabindex: 0 }, el("span", { class: "name" }, names[i]), el("span", { class: "track" }, el("span", { class: "bar", style: `width:${a}%` }), el("span", { class: "tick", style: `left:${p}%` }), el("span", { class: "val", style: `left:${Math.max(a, p)}%` }, eur(x.actual)))),
+        names[i], [[eur(x.actual), "cost of claims a year"], [eur(x.price), "price"], [count(x.claims), `claims in ${count(x.years)} years`]]);
+    })),
+    el("p", { class: "note" }, `One price for everyone would be ${eur(D.average)}: the safest drivers would pay almost double what they cost, and the riskiest about half.`)),
+  () => grid(["Group", "Price", "Cost of claims", "Claims", "Insured years"], t.map((x, i) => [names[i], eur(x.price), eur(x.actual), count(x.claims), count(x.years)])));
+}
+
+function bonus() {
+  const v = D.bonus.values, at = (b) => v.find((x) => x.bonus === b), color = { ladder: "var(--now)", raised: "var(--warn)", other: "var(--less)" };
+  const label = { ladder: "Where years without claims take you", raised: "Where one claim takes you", other: "Other values" };
+  const b = D.bonus.by_time;
+  panel("bonus", "The bonus seems to know who had crashed", "Claims a year at each bonus level. Lower is a better bonus.", (host) => {
+    host.append(el("ul", { class: "legend" }, ...["ladder", "raised", "other"].map((k) => el("li", {}, el("i", { class: "dt", style: `background:${color[k]}` }), label[k]))));
+    const box = el("div", { class: "plot" }); host.append(box);
+    const paint = () => {
+      const W = Math.max(280, box.clientWidth), H = 226, L = 36, R = 16, T = 16, B = 28, x = (n) => L + (n - 50) / 75 * (W - L - R), y = (r) => T + (H - T - B) * (1 - r / 0.5);
+      const art = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Claims a year by bonus level. ${at(50).rate.toFixed(2)} at 50 and ${at(62).rate.toFixed(2)} at 62.` });
+      for (const r of [0, 0.1, 0.2, 0.3, 0.4, 0.5]) art.append(svg("line", { x1: L, x2: W - R, y1: y(r), y2: y(r), stroke: r ? "var(--line)" : "var(--axis)" }), svg("text", { x: L - 8, y: y(r) + 4, "text-anchor": "end" }, r ? r.toFixed(1) : "0"));
+      for (const n of [50, 62, 75, 100, 125]) art.append(svg("text", { x: x(n), y: H - 6, "text-anchor": n === 125 ? "end" : "middle" }, n));
+      art.append(svg("path", { d: v.filter((p) => p.kind === "ladder").map((p, i) => `${i ? "L" : "M"}${x(p.bonus).toFixed(1)} ${y(p.rate).toFixed(1)}`).join(""), fill: "none", stroke: "var(--now)", "stroke-width": 2, "stroke-linejoin": "round" }));
+      for (const p of [...v].sort((a, c) => (a.kind === "raised") - (c.kind === "raised"))) {
+        const dot = svg("circle", { cx: x(p.bonus), cy: y(p.rate), r: p.kind === "other" ? 3.5 : 5, fill: color[p.kind], stroke: "var(--surface)", "stroke-width": 1.5 }), hit = svg("circle", { cx: x(p.bonus), cy: y(p.rate), r: 11, fill: "transparent", tabindex: p.kind === "raised" ? 0 : -1 });
+        art.append(dot, hover(hit, `Bonus ${p.bonus}`, [[p.rate.toFixed(3), "claims a year"], [count(p.claims), `claims in ${count(p.years)} years`], [label[p.kind].toLowerCase(), ""]]));
+      }
+      art.append(svg("text", { x: x(62) + 10, y: y(at(62).rate) - 8, class: "strong" }, "62 = 50 after a claim"));
+      box.replaceChildren(art);
+    };
+    let width = 0;
+    new ResizeObserver(() => { if (box.clientWidth !== width) { width = box.clientWidth; paint(); } }).observe(box);
+    host.append(
+      el("p", { class: "note" }, `In France a year without claims takes 5% off the bonus and a claim adds 25%. Drivers at 62 claim ${(at(62).rate / at(50).rate).toFixed(1)} times as often as those at 50. And the longer a policy was watched, the more its bonus gives the claim away:`),
+      el("div", { class: "scroll" }, el("table", { class: "watched" },
+        el("caption", {}, "Drivers whose bonus had just gone up"),
+        el("thead", {}, el("tr", {}, el("th", { scope: "col" }, "Months watched"), ...["0–3", "3–6", "6–9", "9–12", "12"].map((m) => el("th", { scope: "col", class: "num" }, m)))),
+        el("tbody", {}, ...[["With a claim", "claim"], ["Without", "none"]].map(([name, k]) => el("tr", {}, el("td", {}, name), ...b.map((r) => el("td", { class: "num" }, pct(r[k])))))))),
+      el("p", { class: "note" }, "It looks as if the bonus was written down after the claim, so this tariff leaves it out."));
+  }, () => grid(["Bonus", "Claims a year", "Claims", "Insured years"], v.filter((p) => p.kind !== "other").map((p) => [`${p.bonus}${p.kind === "raised" ? ", after a claim" : ""}`, p.rate.toFixed(3), count(p.claims), count(p.years)])));
+}
+
+function moves() {
+  let key = "age";
+  const lo = 0.32, hi = 8, short = { age: "Age", car: "Car's age", area: "Area", region: "Region", power: "Power", fuel: "Fuel", brand: "Brand" };
+  const body = el("div");
+  const draw = () => {
+    const f = factor[key];
+    body.replaceChildren(
+      el("div", { class: "scale", "aria-hidden": "true" }, ...[0.5, 1, 2, 4].map((t) => el("span", { style: `left:${range(t, lo, hi)}%` }, `×${t}`))),
+      el("ul", { class: "bars forest" }, ...f.levels.map((l) => {
+        const reference = l.label === f.reference;
+        return hover(el("li", { tabindex: 0 }, el("span", { class: "name" }, l.label), el("span", { class: "track" }, ...[0.5, 1, 2, 4].map((t) => el("span", { class: `gridline${t === 1 ? " one" : ""}`, style: `left:${range(t, lo, hi)}%` })),
+          reference ? null : el("span", { class: "whisker", style: `left:${range(l.low, lo, hi)}%;width:${range(l.high, lo, hi) - range(l.low, lo, hi)}%` }), el("span", { class: "dot", style: `left:${range(l.x, lo, hi)}%` }), el("span", { class: "val" }, times(l.x)))),
+          l.label, [[times(l.x), reference ? "the reference" : `between ${l.low.toFixed(2)} and ${l.high.toFixed(2)}`], [count(l.claims), `claims in ${count(l.years)} years`]]);
+      })));
+  };
+  const chips = el("fieldset", { class: "chips" }, el("legend", {}, "Factor"), ...D.factors.map((f) => el("label", {}, el("input", { type: "radio", name: "factor", checked: f.key === key, onchange: () => { key = f.key; hideTip(); draw(); } }), el("span", {}, short[f.key]))));
+  const young = factor.age.levels[0];
+  $("moves").replaceChildren(el("div", { class: "head" }, el("div", {}, el("h2", {}, `At 18, the price is ${Math.round(young.x)} times that of a driver in their forties`), el("p", { class: "sub" }, "How much each level multiplies the price, everything else equal, with its 95% interval."))), chips, body);
+  draw();
+}
+
+function models() {
+  const m = D.models, g = (k) => k === "flat" ? "0" : m[k].gini.toFixed(2);
+  const row = (name, k, cls) => el("tr", { class: cls }, el("td", {}, name), el("td", { class: "num" }, g(k)), el("td", { class: "num" }, m[k].cheapest ? eur(m[k].cheapest) : "–"), el("td", { class: "num" }, m[k].dearest ? eur(m[k].dearest) : "–"));
+  $("models").replaceChildren(
+    el("div", { class: "head" }, el("div", {}, el("h2", {}, "A more complex model gains little"), el("p", { class: "sub" }, "How well each one tells drivers apart, on policies it had not seen. Gini: 0 is one price for everyone. The last two columns are what those drivers really cost."))),
+    el("div", { class: "scroll" }, el("table", { class: "models" },
+      el("thead", {}, el("tr", {}, el("th", { scope: "col" }, "Model"), el("th", { scope: "col", class: "num" }, "Gini"), el("th", { scope: "col", class: "num" }, "Cheapest tenth"), el("th", { scope: "col", class: "num" }, "Dearest tenth"))),
+      el("tbody", {}, row("One price for everyone", "flat"), row("This tariff", "tariff", "mine"), row("Gradient boosting", "boosting"), row("Same tariff, with the bonus", "tariff_bonus"), row("Gradient boosting, with the bonus", "boosting_bonus")))),
+    el("p", { class: "note" }, `Boosting is better by ${D.boosting_edge[0].toFixed(3)} to ${D.boosting_edge[1].toFixed(3)}: a real gain, and a small one. The tariff stays because an actuary, a regulator or a customer can read every number in it.`),
+    el("p", { class: "note" }, "With the bonus, both look far better. Don't trust it: on the day of the quote, nobody has crashed yet, so part of that gain would disappear."));
+}
+
+function quality() {
+  const l = D.ledger, row = (a, note, b, c, d) => el("tr", {}, el("td", {}, a, note ? el("span", { class: "small" }, note) : null), el("td", { class: "num" }, b), el("td", { class: "num" }, c), el("td", {}, d));
+  $("quality").replaceChildren(
+    el("div", { class: "head" }, el("div", {}, el("h2", {}, `Taken as it comes, the file charges everyone ${pct(D.raw_price / D.average - 1)} too much`), el("p", { class: "sub" }, `Claims a year times the average claim gives ${eur(D.raw_price)}. What was really paid gives ${eur(D.average)}.`))),
+    el("table", { class: "quality" },
+      el("thead", {}, el("tr", {}, el("th", { scope: "col" }, "Problem"), el("th", { scope: "col", class: "num" }, "Size"), el("th", { scope: "col", class: "num" }, "Euros"), el("th", { scope: "col" }, "What was done"))),
+      el("tbody", {},
+        row("A block at the start where every driver has a claim", `The first ${count(l.block.policies)} policies report ${count(l.block.claims)} claims, but the claims table has only ${count(l.block.amounts)} of theirs. After that point the file is normal.`, `${count(l.block.policies)} policies`, eur(l.block.paid), "Set aside, drivers included. A group chosen because it crashed can't set a price"),
+        row("Claims of drivers who are not in the file", `${count(l.orphan.policies)} policy numbers, each with ${l.orphan.fewest} to ${l.orphan.most} claims.`, `${count(l.orphan.amounts)} claims`, eur(l.orphan.paid), "Set aside"),
+        row("A handful of claims that cost a fortune", `What goes above €20,000 is ${pct(l.large.excess)} of all the money. One claim alone cost ${eur(l.large.top)}.`, `${count(l.large.claims)} claims`, eur(l.large.above), "The part above €20,000 is shared by everyone, so nobody pays for a neighbour's bad luck"),
+        row("The same four amounts, again and again", `€1,204, €1,172, €1,128.12 and €1,128 are ${pct(l.fixed.share)} of the claims.`, `${count(l.fixed.share * l.kept.claims)} claims`, "", "Kept. It is part of why the cost of a claim barely depends on the driver"),
+        row("More than a year of cover in a one-year file", null, `${count(l.long)} policies`, "", "Counted as one year"),
+        row("Other claims without an amount", null, `${count(l.unpaid)} policies`, "", "Counted as no cost")),
+      el("tfoot", {}, row("Used in the tariff", null, `${count(l.kept.policies)} policies`, eur(l.kept.paid), `${count(l.kept.claims)} claims in ${count(l.kept.years)} insured years`))),
+    el("div", { class: "checks" },
+      el("p", {}, el("b", {}, "Checked on every run"), "Policies, claims and euros add up to the original tables, and the tariff collects exactly what was paid. If not, this page isn't built."),
+      el("p", {}, el("b", {}, "Tested without shortcuts"), `${pct(D.twins)} of the policies have an identical twin in the file. Twins always stay on the same side of the test.`),
+      el("p", {}, el("b", {}, "What the price leaves out"), "Expenses, taxes, profit and inflation. The file doesn't say which year it covers, so this shows a method. It isn't a real quote.")));
+}
+
+$("intro").textContent = `A car insurance tariff built on ${count(D.ledger.kept.policies)} French policies: the expected cost of claims in a year, before expenses and taxes.`;
+quote(); result(); tenths(); bonus(); moves(); models(); quality();
+</script>
+</body>
+</html>
